@@ -173,7 +173,7 @@ th.on,td.on{outline:2px solid var(--acc);outline-offset:-2px}
 <div class="ctrl">
  <label>Típus <select id="ft"><option value="">Mind</option><option>Sandero</option><option>Sandero Stepway</option><option>Fabia</option><option>Scala</option><option>Kamiq</option><option>Vitara</option><option>S-Cross</option></select></label>
  <label>Címke <select id="fs"><option value="">Mind</option><option>Gyári (rendelésre)</option><option>Szalonautó</option><option>Tesztautó</option></select></label>
- <label>Kereskedő <select id="fd"><option value="">Mind</option><option>A la Carte Autóház (Nyitrai) Kaposvár</option><option>Autócentrum Szabó Székesfehérvár</option><option>AutóCity Pécs</option><option>Nyitrai Autóház Pécs</option><option>Nyitrai Autóház Szekszárd</option><option>Spirit Auto Kaposvár</option><option>Suzuki Varga Kozármisleny</option><option>Szigetvári Autóház</option></select></label>
+ <label>Kereskedő <select id="fd"><option value="">Mind</option><option value="A la Carte Autóház (Nyitrai) Kaposvár">Kaposvár – A la Carte Autóház (Nyitrai)</option><option value="Spirit Auto Kaposvár">Kaposvár – Spirit Auto</option><option value="Suzuki Varga Kozármisleny">Kozármisleny – Suzuki Varga</option><option value="AutóCity Pécs">Pécs – AutóCity</option><option value="Nyitrai Autóház Pécs">Pécs – Nyitrai Autóház</option><option value="Autócentrum Szabó Székesfehérvár">Székesfehérvár – Autócentrum Szabó</option><option value="Nyitrai Autóház Szekszárd">Szekszárd – Nyitrai Autóház</option><option value="Szigetvári Autóház">Szigetvár – Szigetvári Autóház</option></select></label>
  <label>Rendezés <select id="fo"><option value="best">Legjobb ár (kedvezménnyel)</option><option value="price">Hirdetési / gyári ár</option><option value="rate">Havi részlet</option><option value="type">Típus</option></select></label>
  <label class="chk"><input type="checkbox" id="fcp" checked=""> Csak CarPlay-es</label>
  <label class="chk" id="fallw" hidden=""><input type="checkbox" id="fall"> Minden gyári változat külön sorban</label>
@@ -608,14 +608,20 @@ const groupHtml=(L,vs)=>{const types=[...new Set(L.map(x=>x.type))].sort((a,b)=>
   else cmp=`<span>Legjobb: ${ft(g[0].best)}</span>`;
   return `<div class="grp"><h3>${esc(brandOf(t))} ${esc(t)}</h3><span>${g.length} tétel</span>${cmp}</div><div class="ads">${g.map(x=>card(x,vs)).join('')}</div>`}).join('')};
 let LAST=[];
+const CITIES=['Pécs','Kozármisleny','Szigetvár','Kaposvár','Szekszárd','Székesfehérvár','Baja','Mohács'];
+const cityOf=d=>CITIES.find(c=>new RegExp(c.slice(0,-1),'i').test(d))||'egyéb';
+let KEEP=null;
 const renderList=()=>{const {list,vs}=items();
  const sts=['Gyári (rendelésre)','Szalonautó','Tesztautó'].filter(s=>list.some(x=>x.status===s));
  const fill=(id,arr)=>{const k=$(id).value;$(id).innerHTML='<option value="">Mind</option>'+arr.map(t=>`<option>${esc(t)}</option>`).join('');if(arr.includes(k))$(id).value=k};
- fill('ft',T.filter(t=>list.some(x=>x.type===t)));fill('fs',sts);fill('fd',[...new Set(list.map(x=>x.dealer))].sort((a,b)=>a.localeCompare(b,'hu')));
+ fill('ft',T.filter(t=>list.some(x=>x.type===t)));fill('fs',sts);{const ds=[...new Set(list.map(x=>x.dealer))].sort((a,b)=>cityOf(a).localeCompare(cityOf(b),'hu')||a.localeCompare(b,'hu'));const k=$('fd').value;
+ $('fd').innerHTML='<option value="">Mind</option>'+ds.map(d=>`<option value="${esc(d)}">${esc(cityOf(d))} – ${esc(d.replace(new RegExp('\\s*'+cityOf(d)+'$'),'').replace(/\s*\(Nyitrai\)/,' (Nyitrai)'))}</option>`).join('');if(ds.includes(k))$('fd').value=k}
  if($('fo').value!==ST.key&&['best','price','rate','type'].includes(ST.key))$('fo').value=ST.key;
  document.querySelectorAll('#view button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===ST.view));
  $('fallw').hidden=ST.view!=='table';
- const L=filtered(list);LAST=L;
+ const key=x=>x.kind==='new'?'new:'+x.type:x.id;let L=filtered(list);
+ if(KEEP){const ord=new Map(KEEP.map((k,i)=>[k,i]));L.sort((a,b)=>(ord.get(key(a))??1e9)-(ord.get(key(b))??1e9));KEEP=null}
+ LAST=L;LAST.keys=L.map(key);
  $('list').innerHTML=!L.length?'<p>Nincs a szűrésnek megfelelő autó.</p>':ST.view==='table'?tableHtml(L):ST.view==='group'?groupHtml(L,vs):`<div class="ads${ST.view==='big'?' big':''}">${L.map(x=>card(x,vs)).join('')}</div>`;
  $('status').textContent=L.length+' tétel ('+L.filter(x=>x.kind==='new').length+' gyári, '+L.filter(x=>x.kind==='ad').length+' hirdetés) · '+src;
 };
@@ -682,10 +688,10 @@ const nvCard=(t,vs)=>{const tv=vs.filter(v=>v.type===t);if(!tv.length)return '';
  ${b.o?`<p class="best">Legjobb kedvezménnyel: <b>${ft(b.p)}</b> (−${ft(tot-b.p)}, ${esc(b.o.id)}${b.trade?', beszámítással':''}) · havi kb. <b>${ft(rate(b.p))}</b></p>`:'<p class="best">Az akciós árnál olcsóbb, számolható kedvezmény nincs.</p>'}
  ${ds.length?`<details class="disc"><summary>Kedvezmények részletesen (${ds.length})</summary><ul>${li}</ul></details>`:''}
  </div></article>`};
-$('list').addEventListener('change',e=>{const s=e.target.closest('.vsel');if(!s)return;const t=s.closest('.nvc').dataset.t;const v=vRows().filter(x=>x.type===t)[+s.value];NS[t]={v:+s.value,c:Math.max(0,v?v.colors.findIndex(c=>!c.add):0)};renderList();const ns=[...document.querySelectorAll('.nvc')].find(a=>a.dataset.t===t)?.querySelector('.vsel');ns&&ns.focus()});
+$('list').addEventListener('change',e=>{const s=e.target.closest('.vsel');if(!s)return;const t=s.closest('.nvc').dataset.t;const v=vRows().filter(x=>x.type===t)[+s.value];NS[t]={v:+s.value,c:Math.max(0,v?v.colors.findIndex(c=>!c.add):0)};const y0=s.closest('.nvc').getBoundingClientRect().top;KEEP=LAST.keys;renderList();{const n=[...document.querySelectorAll('.nvc')].find(a=>a.dataset.t===t);if(n)scrollBy(0,n.getBoundingClientRect().top-y0)}const ns=[...document.querySelectorAll('.nvc')].find(a=>a.dataset.t===t)?.querySelector('.vsel');ns&&ns.focus()});
 $('list').addEventListener('click',e=>{const k=e.target.closest('th button[data-k]');if(k){const kk=k.dataset.k;ST.dir=ST.key===kk?-ST.dir:1;ST.key=kk;$('fo').value=kk;renderList();document.querySelector(`th button[data-k="${kk}"]`)?.focus();return}
  const g=e.target.closest('a[data-goto]');if(g){e.preventDefault();ST.view='cards';$('ft').value=g.dataset.goto;renderList();$('hird').scrollIntoView();return}
- const b=e.target.closest('.sw button');if(!b)return;const t=b.closest('.nvc').dataset.t;NS[t].c=+b.dataset.c;renderList();const nb=[...document.querySelectorAll('.nvc')].find(a=>a.dataset.t===t)?.querySelector(`.sw button[data-c="${b.dataset.c}"]`);nb&&nb.focus()});
+ const b=e.target.closest('.sw button');if(!b)return;const t=b.closest('.nvc').dataset.t;NS[t].c=+b.dataset.c;const y0=b.closest('.nvc').getBoundingClientRect().top;KEEP=LAST.keys;renderList();{const n=[...document.querySelectorAll('.nvc')].find(a=>a.dataset.t===t);if(n)scrollBy(0,n.getBoundingClientRect().top-y0)}const nb=[...document.querySelectorAll('.nvc')].find(a=>a.dataset.t===t)?.querySelector(`.sw button[data-c="${b.dataset.c}"]`);nb&&nb.focus()});
 
 $('load').addEventListener('click',async()=>{
  const st=$('status'),btn=$('load');btn.disabled=true;st.textContent='Betöltés…';
