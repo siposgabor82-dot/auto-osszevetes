@@ -789,12 +789,31 @@ const QS=[
  ['oner','Finanszírozás: minimális önerő (%) és futamidő; THM 48 hóra; kötelező-e a casco?',''],
  ['ballon','Ballon / zárórészlet: lehet-e, hány %, és mennyivel csökken tőle a havi részlet?',''],
  ['vissza','Visszavásárlási ár: be van-e írva a szerződésbe összegre? Feltételek (km-keret, állapot, márkaszerviz)?',''],
- ['elot','Előtörlesztés: díja (lízingnél is), van-e díjmentes rész évente?',''],
  ['gar','Garancia: alapgarancia kezdete (szalon/teszt autónál a forgalomba helyezés napja!), hosszabbítás ára és feltétele?',''],
  ['km','Km-állás pontosan; teszt-/bemutatóautónál hány tulajdonos és ki használta?',''],
  ['szerviz','Szervizmúlt, sérülésmentesség írásban; átadás előtti átvizsgálás (PDI)?',''],
  ['besz','Beszámítás: van-e beszámítási bónusz, mennyit adnak a mostani autóért?','']
 ];
+// Kiszállás a lízingből: minden kereskedőnél ugyanaz a kérdéssor; a válaszok a QS-hez hasonlóan, kulcs szerint mentődnek
+const LQ=[
+ ['elot','Előtörlesztés: mennyi a díja és mi a feltétele teljes és részleges előtörlesztésnél? Van-e díjmentes rész évente?','Kérdezd meg az akciós kamatú ajánlatnál is: megmarad-e a kedvezményes kamat vagy ár, ha előbb lezárod.'],
+ ['elall','14 napos elállás: jár-e erre a lízingre, mikortól számít, és hogyan számolnak el (önerő, autó, addigi kamat, díjak)?',''],
+ ['eladas','Eladás lízing alatt: eladható vagy átadható-e az autó, kell-e a lízingcég hozzájárulása, mennyi idő és díj?','Kérj írásban kifizetési összeget egy példára: mennyi lenne a teljes lezárás 6 hónap után?'],
+ ['atutem','Átütemezés: kérhető-e futamidő-hosszabbítás, részletcsökkentés vagy fizetési szünet? Mi a feltétele és a díja?',''],
+ ['kesedelem','Késedelem: mennyi a késedelmi kamat, és milyen felszólítási vagy behajtási díj jön még rá?',''],
+ ['felmond','Felmondás: hány hónap vagy mekkora összegű késedelem után mondhatja fel a lízingcég, és előtte milyen felszólítást küld?',''],
+ ['onerosors','Felmondás után: mi lesz az önerővel és a befizetett részletekkel? Ki és hogyan értékeli az autót, kié a többlet, és ki fizeti a hiányt?',''],
+ ['fizved','Fizetésvédelmi biztosítás: van-e az ajánlatban, mennyi a díja, fedezi-e a munkanélküliséget és a keresőképtelenséget?','Kérdezd a várakozási időt, a kizárásokat, és hogy egyéni vállalkozóra is érvényes-e.'],
+ ['casco','Casco: kötelező-e a teljes futamidőre, milyen önrésszel, és mi történik, ha megszűnik? Mennyi az éves díja?',''],
+ ['iratok','Kérd el írásban, aláírás előtt: a szerződéstervezetet, az ÁSZF-et (üzletszabályzatot) és a díjtáblázatot (hirdetményt).','']
+];
+// Amit az írásos ajánlatokból már tudunk (Kereskedői finanszírozás fül, 2026-12-21), a kérdés alatt jelenik meg
+const LK={
+ F06:{elot:'Két ajánlat van, mindkettőre kérdezd: 24 hó / 0,01% kamat és 60 hó / 6,99% kamat (Porsche Finance).'},
+ F08:{elot:'Ajánlat: 60, 72 vagy 84 hó, 8,86–9,03% kamat (Merkantil Bank).',casco:'Az ajánlat szerint a teljes casco kötelező, az ügyfél köti. A díja még nem ismert.'},
+ F01:{elot:'Két ajánlat van, mindkettőre kérdezd: 30% önerő / 60 hó és 50% önerő / 48 hó (Euroleasing).',casco:'Az ÉrtékGaranciánál a casco kötelező. Az írásos „Vitesse” ajánlatnál kérdezd meg.'}
+};
+const AQ=[...QS,...LQ];
 const CK=[
  ['papir','Papírok: COC, forgalmi (ha van), kezelési és szervizkönyv, 2 kulcs'],
  ['kmok','Km-állás egyezik a hirdetéssel'],
@@ -820,7 +839,7 @@ const dealers=()=>{const fr=fRows(),ads=items().list.filter(x=>x.kind==='ad'),by
 const extraQs=d=>[...new Map(d.ads.flatMap(x=>discFor(x.c)).filter(o=>o.q&&o.okDealer!==false).map(o=>[o.q,o])).values()].map(o=>({key:'x'+slug(o.id+'-'+o.q).slice(0,40),q:o.q,id:o.id,name:o.name}));
 const dS=k=>MS.d[k]||(MS.d[k]={q:{},n:''});
 const cS=k=>MS.c[k]||(MS.c[k]={k:{},offer:'',note:''});
-const progress=d=>{const s=dS(d.key);let n=QS.length,y=QS.filter(q=>s.q[q[0]]?.c).length;for(const x of d.ads){const c=cS(x.id);n+=CK.length;y+=CK.filter(k=>c.k[k[0]]).length}return [y,n]};
+const progress=d=>{const s=dS(d.key);let n=AQ.length,y=AQ.filter(q=>s.q[q[0]]?.c).length;for(const x of d.ads){const c=cS(x.id);n+=CK.length;y+=CK.filter(k=>c.k[k[0]]).length}return [y,n]};
 const renderMegt=()=>{if(!$('mgsel'))return;const sel=$('fd').value;$('mgtools').hidden=!sel;if(!sel){$('mgsel').innerHTML='<p class="key">Válassz kereskedőt: a lista fölött megjelenik a hozzá tartozó kérdéssor és megtekintési lista, jegyzetekkel.</p>';return}
  const fr=fRows();let d=dealers().find(x=>x.name===sel);if(!d){const f=fr.find(f=>dKey(f.name)===dKey(sel))||null;d={key:dKey(sel),name:sel,ads:[],f,dist:999}}
  const open=new Set([...document.querySelectorAll('details.dlr[open]')].map(e=>e.dataset.k));
@@ -836,6 +855,7 @@ const renderMegt=()=>{if(!$('mgsel'))return;const sel=$('fd').value;$('mgtools')
    <div class="ct">${ph?`<a href="tel:${esc(ph)}">Hívás: ${esc(f.phone.split('(')[0].split('/')[0].trim())}</a>`:''}${ml?`<a href="${esc(ml)}" target="_blank" rel="noopener">Térkép</a>`:''}${d.ads[0]?.link?`<a href="${esc(d.ads[0].link)}" target="_blank" rel="noopener">Hirdetés</a>`:''}</div>
    <dl class="fi"><dt>Cím</dt><dd>${esc(f.addr||'❓')}</dd><dt>Telefon</dt><dd>${esc(f.phone||'❓')}</dd>${f.site?`<dt>Honlap</dt><dd>${esc(f.site)}</dd>`:''}<dt>Finanszírozás</dt><dd>${esc([f.fin,f.con].filter(Boolean).join(' – ')||'❓')}</dd><dt>Önerő / futamidő</dt><dd>${esc(f.omin?f.omin+'–'+f.omax:'❓')} · ${esc(f.run?f.run+' hó':'❓')}${f.bal?' · zárórészlet '+esc(f.bal):''}</dd><dt>THM</dt><dd>${esc(f.thmb||'❓')}</dd><dt>Kedvezmény</dt><dd>${esc(f.disc||'❓')}</dd>${f.note?`<dt>Megjegyzés</dt><dd>${esc(f.note)}</dd>`:''}</dl>
    <h4>Kérdések a kereskedőnek</h4><ul class="qs">${QS.map(q=>qrow(q[0],q[1],q[2])).join('')}${extra.map((o,i)=>qrow(o.key,o.q,'','A kedvezménylistából: '+o.id+' '+o.name)).join('')}</ul>
+   <h4>Kiszállás a lízingből: kérdések aláírás előtt</h4><ul class="qs">${LQ.map(q=>qrow(q[0],q[1],q[2],(LK[f.id]||{})[q[0]])).join('')}</ul>
    <h4>Megtekintési lista autónként (✔ szalon- és tesztautók)</h4>${d.ads.length?d.ads.map(car).join(''):'<p class="key">Ennél a kereskedőnél nincs ✔ jelölésű szalon- vagy tesztautó; gyári rendelésnél a fenti kérdések számítanak.</p>'}
    <label class="f" for="dn-${esc(d.key)}" style="display:block;font-size:13px;color:var(--mute);margin:12px 0 2px">Általános jegyzet a kereskedőről</label><textarea id="dn-${esc(d.key)}" data-dn="${esc(d.key)}" placeholder="Kivel beszéltem, mikor, mit ígértek…">${esc(s.n)}</textarea>
    <div class="mgbar"><button type="button" data-save="${esc(d.key)}">Mentés a Sheetbe</button><span class="mgst">${s.at?'Utolsó módosítás: '+esc(new Date(s.at).toLocaleString('hu-HU')):''}</span></div>
@@ -850,7 +870,7 @@ $('mgsel').addEventListener('input',e=>{if(e.target.type!=='checkbox')mgUpd(e)})
 $('fd').addEventListener('change',renderMegt);
 $('fdtabs').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;$('fd').value=b.dataset.d;$('fd').dispatchEvent(new Event('change'));document.querySelector('#fdtabs button[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})});
 const dText=d=>{const L=[],f=d.f||{},s=dS(d.key);L.push('=== '+d.name+' ===',[f.addr,f.phone].filter(Boolean).join(' · '));
-  for(const q of QS){const a=s.q[q[0]]||{};if(a.c||a.t)L.push((a.c?'[x] ':'[ ] ')+q[1]+(a.t?' → '+a.t:''))}
+  for(const q of AQ){const a=s.q[q[0]]||{};if(a.c||a.t)L.push((a.c?'[x] ':'[ ] ')+q[1]+(a.t?' → '+a.t:''))}
   for(const o of extraQs(d)){const a=s.q[o.key]||{};if(a.c||a.t)L.push((a.c?'[x] ':'[ ] ')+o.id+': '+o.q+(a.t?' → '+a.t:''))}
   if(s.n)L.push('Jegyzet: '+s.n);
   for(const x of d.ads){const c=cS(x.id),k=CK.filter(i=>c.k[i[0]]);L.push('-- '+x.id+' '+x.c.model+' '+x.trim+' · '+ft(x.price)+(x.link?' · '+x.link:''));L.push('Megtekintés: '+k.length+'/'+CK.length+(k.length&&k.length<CK.length?' (hiányzik: '+CK.filter(i=>!c.k[i[0]]).map(i=>i[1].split(/[:(]/)[0].trim()).join('; ')+')':''));if(c.offer)L.push('Alku: '+c.offer);if(c.note)L.push('Jegyzet: '+c.note)}
