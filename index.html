@@ -789,11 +789,24 @@ const QS=[
  ['oner','Finanszírozás: minimális önerő (%) és futamidő; THM 48 hóra; kötelező-e a casco?',''],
  ['ballon','Ballon / zárórészlet: lehet-e, hány %, és mennyivel csökken tőle a havi részlet?',''],
  ['vissza','Visszavásárlási ár: be van-e írva a szerződésbe összegre? Feltételek (km-keret, állapot, márkaszerviz)?',''],
- ['gar','Garancia: alapgarancia kezdete (szalon/teszt autónál a forgalomba helyezés napja!), hosszabbítás ára és feltétele?',''],
  ['km','Km-állás pontosan; teszt-/bemutatóautónál hány tulajdonos és ki használta?',''],
  ['szerviz','Szervizmúlt, sérülésmentesség írásban; átadás előtti átvizsgálás (PDI)?',''],
  ['besz','Beszámítás: van-e beszámítási bónusz, mennyit adnak a mostani autóért?','']
 ];
+// Garancia és szervizköltség: minden kereskedőnél; a 'gar' kulcs a korábbi garanciakérdésé
+const GQ=[
+ ['gar','Alapgarancia: hány év és hány km, és mikor kezdődik (szalon/teszt autónál a forgalomba helyezés napja!)?',''],
+ ['garfelt','A garancia feltétele: kötelező-e a márkaszerviz, milyen időközönként, és mi történik, ha egy szerviz kimarad vagy késik?',''],
+ ['szervar','Kötelező szervizek ára: mennyibe kerül az 1., 2., 3. (és további) éves szerviz ennél a motornál, és mennyi összesen a garancia végéig?','Évi kb. 15 000 km-rel számoljanak, munkadíjjal és áfával. Kérd el írásban.'],
+ ['szervcs','Szervizcsomag: van-e előre fizetett vagy havidíjas csomag, mennyi az ára, hány évre és km-re szól, és mi nincs benne (fék, olaj, gumi)?','Beleszámítható-e az alkuba, például ingyenes első szervizként?'],
+ ['garhossz','Kiterjesztett garancia: mennyibe kerül, hány évre és km-re szól, mit nem fedez, és meddig köthető meg?','']
+];
+// Amit a garanciáról már tudunk (Típus-összevetés fül), márkánként
+const GK={
+ Dacia:{gar:'Eddigi adat: 3 év / 100 000 km gyári garancia.',garhossz:'Eddigi adat: fizetős Garancia+, legfeljebb 5 évig; az ára még nem ismert.'},
+ Skoda:{gar:'Eddigi adat: 6 év / 200 000 km, díjmentes (2026. július 1. után eladott új autóra).'},
+ Suzuki:{gar:'Eddigi adat: 3 év / 100 000 km gyári garancia.',garhossz:'Eddigi adat: a Pro Garancia éves márkaszervizzel évente +1 év, legfeljebb 10 év / 200 000 km. Kérdezd meg, mennyi az éves szerviz, ami ehhez kell.'}
+};
 // Kiszállás a lízingből: minden kereskedőnél ugyanaz a kérdéssor; a válaszok a QS-hez hasonlóan, kulcs szerint mentődnek
 const LQ=[
  ['elot','Előtörlesztés: mennyi a díja és mi a feltétele teljes és részleges előtörlesztésnél? Van-e díjmentes rész évente?','Kérdezd meg az akciós kamatú ajánlatnál is: megmarad-e a kedvezményes kamat vagy ár, ha előbb lezárod.'],
@@ -811,9 +824,9 @@ const LQ=[
 const LK={
  F06:{elot:'Két ajánlat van, mindkettőre kérdezd: 24 hó / 0,01% kamat és 60 hó / 6,99% kamat (Porsche Finance).'},
  F08:{elot:'Ajánlat: 60, 72 vagy 84 hó, 8,86–9,03% kamat (Merkantil Bank).',casco:'Az ajánlat szerint a teljes casco kötelező, az ügyfél köti. A díja még nem ismert.'},
- F01:{elot:'Két ajánlat van, mindkettőre kérdezd: 30% önerő / 60 hó és 50% önerő / 48 hó (Euroleasing).',casco:'Az ÉrtékGaranciánál a casco kötelező. Az írásos „Vitesse” ajánlatnál kérdezd meg.'}
+ F01:{elot:'Két ajánlat van, mindkettőre kérdezd: 30% önerő / 60 hó és 50% önerő / 48 hó (Euroleasing).',casco:'Az írásos ajánlat szerint a casco kötelező. A díja még nem ismert.'}
 };
-const AQ=[...QS,...LQ];
+const AQ=[...QS,...GQ,...LQ];
 const CK=[
  ['papir','Papírok: COC, forgalmi (ha van), kezelési és szervizkönyv, 2 kulcs'],
  ['kmok','Km-állás egyezik a hirdetéssel'],
@@ -855,6 +868,7 @@ const renderMegt=()=>{if(!$('mgsel'))return;const sel=$('fd').value;$('mgtools')
    <div class="ct">${ph?`<a href="tel:${esc(ph)}">Hívás: ${esc(f.phone.split('(')[0].split('/')[0].trim())}</a>`:''}${ml?`<a href="${esc(ml)}" target="_blank" rel="noopener">Térkép</a>`:''}${d.ads[0]?.link?`<a href="${esc(d.ads[0].link)}" target="_blank" rel="noopener">Hirdetés</a>`:''}</div>
    <dl class="fi"><dt>Cím</dt><dd>${esc(f.addr||'❓')}</dd><dt>Telefon</dt><dd>${esc(f.phone||'❓')}</dd>${f.site?`<dt>Honlap</dt><dd>${esc(f.site)}</dd>`:''}<dt>Finanszírozás</dt><dd>${esc([f.fin,f.con].filter(Boolean).join(' – ')||'❓')}</dd><dt>Önerő / futamidő</dt><dd>${esc(f.omin?f.omin+'–'+f.omax:'❓')} · ${esc(f.run?f.run+' hó':'❓')}${f.bal?' · zárórészlet '+esc(f.bal):''}</dd><dt>THM</dt><dd>${esc(f.thmb||'❓')}</dd><dt>Kedvezmény</dt><dd>${esc(f.disc||'❓')}</dd>${f.note?`<dt>Megjegyzés</dt><dd>${esc(f.note)}</dd>`:''}</dl>
    <h4>Kérdések a kereskedőnek</h4><ul class="qs">${QS.map(q=>qrow(q[0],q[1],q[2])).join('')}${extra.map((o,i)=>qrow(o.key,o.q,'','A kedvezménylistából: '+o.id+' '+o.name)).join('')}</ul>
+   <h4>Garancia és szervizköltség</h4><ul class="qs">${GQ.map(q=>qrow(q[0],q[1],q[2],f.id==='F01'&&q[0]==='gar'?GK.Dacia.gar+' Az írásos ajánlatban 60 hó / 100 000 km szerepel: tisztázd, melyik igaz.':(GK[f.brand]||{})[q[0]])).join('')}</ul>
    <h4>Kiszállás a lízingből: kérdések aláírás előtt</h4><ul class="qs">${LQ.map(q=>qrow(q[0],q[1],q[2],(LK[f.id]||{})[q[0]])).join('')}</ul>
    <h4>Megtekintési lista autónként (✔ szalon- és tesztautók)</h4>${d.ads.length?d.ads.map(car).join(''):'<p class="key">Ennél a kereskedőnél nincs ✔ jelölésű szalon- vagy tesztautó; gyári rendelésnél a fenti kérdések számítanak.</p>'}
    <label class="f" for="dn-${esc(d.key)}" style="display:block;font-size:13px;color:var(--mute);margin:12px 0 2px">Általános jegyzet a kereskedőről</label><textarea id="dn-${esc(d.key)}" data-dn="${esc(d.key)}" placeholder="Kivel beszéltem, mikor, mit ígértek…">${esc(s.n)}</textarea>
